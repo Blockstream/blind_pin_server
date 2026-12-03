@@ -33,11 +33,13 @@ def flask_server():
     app = Flask(__name__)
 
     def _cleanup_expired_sessions():
-        nonlocal sessions
+        # Sessions are kept in the order they started, so remove the oldest until one is still live
         time_now = int(time.time())
-        sessions = dict(filter(
-            lambda s: time_now - s[1].time_started < SESSION_LIFETIME,
-            sessions.items()))
+        while sessions:
+            ske, session = next(iter(sessions.items()))
+            if time_now - session.time_started < SESSION_LIFETIME:
+                break
+            del sessions[ske]
 
     @app.route('/', methods=['GET'])
     def alive():
